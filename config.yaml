@@ -1,0 +1,291 @@
+# Multi-Agent Orchestration Configuration - Version 5.2 (Mode-safe + Soft Metrics Consistent)
+seed: 42
+
+# DATA GENERATION
+data:
+  num_train_tasks: 5000
+  num_test_tasks: 1000
+
+  task_vector_dim: 8
+  context_vector_dim: 4
+
+  domains:
+    - emergency
+    - document
+    - analytics
+    - creative
+    - general
+
+  domain_weights:
+    emergency:  [4.0, 4.0, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+    document:   [0.2, 0.2, 0.2, 0.2, 4.0, 4.0, 3.5, 3.5]
+    analytics:  [0.2, 0.2, 4.0, 3.5, 0.2, 0.2, 0.2, 0.2]
+    creative:   [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 4.0, 3.5]
+    general:    [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+# AGENT CONFIGURATION
+agents:
+  # num_agents is the fixed-slot feature size (stable for Streamlit + unknown-agent tests)
+  num_agents: 6
+  history_window: 10
+  alpha: 0.3
+
+  profiles:
+    - name: "EmergencyBot"
+      skills: [0.95, 0.90, 0.15, 0.15, 0.10, 0.10, 0.15, 0.15]
+      expertise: [0.90, 0.05, 0.03, 0.02]
+      reliability: 0.78
+      description: "Specialized in urgent, time-sensitive emergency response tasks"
+
+    - name: "DocumentBot"
+      skills: [0.10, 0.10, 0.15, 0.15, 0.95, 0.90, 0.85, 0.80]
+      expertise: [0.05, 0.90, 0.03, 0.02]
+      reliability: 0.78
+      description: "Expert in document creation, editing, and structured content generation"
+
+    - name: "AnalyticsBot"
+      skills: [0.15, 0.15, 0.90, 0.85, 0.20, 0.20, 0.15, 0.15]
+      expertise: [0.05, 0.05, 0.85, 0.05]
+      reliability: 0.78
+      description: "Specialized in data analysis, statistical processing, and insights generation"
+
+    - name: "CreativeBot"
+      skills: [0.10, 0.10, 0.15, 0.15, 0.15, 0.15, 0.90, 0.85]
+      expertise: [0.02, 0.03, 0.05, 0.90]
+      reliability: 0.78
+      description: "Expert in creative content generation and innovative solutions"
+
+    - name: "QuickBot"
+      skills: [0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40]
+      expertise: [0.60, 0.15, 0.15, 0.10]
+      reliability: 0.85
+      description: "Fast-response agent with good general capabilities and high reliability"
+
+    - name: "GeneralistBot"
+      skills: [0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50]
+      expertise: [0.25, 0.25, 0.25, 0.25]
+      reliability: 0.78
+      description: "Balanced generalist with consistent performance across all domains"
+
+# NEURAL NETWORK HYPERPARAMETERS
+neural:
+  hidden_dims: [256, 128, 64]
+  dropout: 0.3
+
+  learning_rate: 0.0003
+  batch_size: 32
+  epochs: 1000
+
+  weight_decay: 0.0001
+  early_stopping_patience: 200
+
+  use_class_weights: true
+  confidence_weight: 0.2
+
+  use_lr_scheduler: true
+  lr_scheduler_patience: 30
+  lr_scheduler_factor: 0.5
+
+# ATTENTION NETWORK HYPERPARAMETERS
+attention:
+  hidden_dims: [128, 64]
+  num_heads: 4
+  dropout: 0.3
+
+  learning_rate: 0.0003
+  batch_size: 32
+  epochs: 1000
+
+  weight_decay: 0.0001
+  early_stopping_patience: 200
+
+  use_class_weights: true
+  confidence_weight: 0.2
+
+  use_lr_scheduler: true
+  lr_scheduler_patience: 30
+  lr_scheduler_factor: 0.5
+
+# RANDOM FOREST HYPERPARAMETERS
+random_forest:
+  n_estimators: 300
+  max_depth: 20
+  min_samples_split: 3
+  min_samples_leaf: 1
+  max_features: "sqrt"
+  random_state: 42
+  bootstrap: true
+  class_weight: "balanced_subsample"
+
+# XGBOOST HYPERPARAMETERS
+xgboost:
+  n_estimators: 200
+  max_depth: 10
+  learning_rate: 0.1
+  subsample: 0.8
+  colsample_bytree: 0.8
+  random_state: 42
+
+# ENSEMBLE CONFIGURATION
+# (Neural currently underperforms in your results; keep ensemble strong by default)
+ensemble:
+  voting: "soft"
+  models:
+    - "random_forest"
+    - "xgboost"
+
+# FUZZY EVALUATION CONFIGURATION
+fuzzy:
+  completeness_weight: 0.3
+  relevance_weight: 0.5
+  confidence_weight: 0.2
+
+  completeness_threshold: 0.7
+  relevance_threshold: 0.7
+  confidence_threshold: 0.8
+
+  confidence_noise_std: 0.10
+  confidence_min: 0.10
+  confidence_max: 1.00
+
+# TRAINING CONFIGURATION
+training:
+  validation_split: 0.15
+  log_interval: 50
+  save_best_model: true
+  compute_metrics_interval: 10
+  use_curriculum: false
+  curriculum_epochs: 100
+
+  # Soft labels
+  label_type: "soft"               # "hard" or "soft"
+  softmax_temperature: 1.0         # used by label generation (if your train.py reads this)
+  soft_oracle_temperature: 1.0     # IMPORTANT: used by evaluation soft-oracle metrics
+  soft_loss: "kl"                  # "kl" or "soft_ce"
+
+# EXPERIMENTS (used by unknown-agent fine-tuning code path)
+experiments:
+  finetune_epochs: 20
+  finetune_lr_scale: 0.3
+
+# OPTION A: UNKNOWN AGENT / GENERALIZATION TEST (Hold-out agent)
+unknown_agent_test:
+  # IMPORTANT:
+  # Keep this FALSE for --mode comparison to avoid restricting training candidates.
+  # Turn TRUE when you run: python main.py --mode unknown_agent
+  enabled: false
+
+  train_agent_ids: [0, 1, 2, 3, 4]   # held-out agent: 5
+  test_agent_ids:  [0, 1, 2, 3, 4, 5]
+
+  evaluation_modes: ["closed_world", "open_world"]
+
+  recovery:
+    enabled: true
+    warmup_tasks: 200
+    update_mode: "history_only"
+    finetune_epochs: 50
+    finetune_lr: 0.0001
+
+# OPTION C: NON-STATIONARITY / DISTRIBUTION SHIFT
+non_stationary:
+  enabled: false
+  phase_shift_at: 3000
+
+  domain_shift:
+    enabled: true
+    after_distribution:
+      emergency:  0.10
+      document:   0.10
+      analytics:  0.40
+      creative:   0.30
+      general:    0.10
+
+  reliability_drift:
+    enabled: false
+    drift_per_1000_tasks:
+      0: -0.05
+      1:  0.00
+      2:  0.02
+      3:  0.01
+      4:  0.00
+      5:  0.00
+
+# STREAMLIT APP CONFIG (UI)
+streamlit:
+  enabled: true
+  title: "Multi-Agent Orchestration Dashboard"
+  sidebar_defaults:
+    run_mode: "comparison"
+    label_type: "soft"
+    soft_loss: "kl"
+    temperature: 1.0
+    unknown_agent_test: false
+    non_stationary: false
+
+  plots:
+    show_confusion_matrices: true
+    show_per_domain: true
+    show_training_curves: true
+    show_label_distribution: true
+    show_soft_label_margins: true
+
+# OUTPUT PATHS
+paths:
+  results_dir: "results"
+  models_dir: "results/models"
+  plots_dir: "results/plots"
+  metrics_dir: "results/metrics"
+
+  metrics_file: "results/metrics/metrics.csv"
+  detailed_results_file: "results/metrics/detailed_results.pkl"
+
+  unknown_agent_metrics_file: "results/metrics/unknown_agent_metrics.csv"
+  unknown_agent_detailed_results_file: "results/metrics/unknown_agent_detailed.pkl"
+
+  neural_checkpoint: "results/models/neural_orchestrator.pth"
+  attention_checkpoint: "results/models/attention_orchestrator.pth"
+  rf_checkpoint: "results/models/rf_orchestrator.pkl"
+  xgboost_checkpoint: "results/models/xgboost_orchestrator.pkl"
+  ensemble_checkpoint: "results/models/ensemble_orchestrator.pkl"
+  neural_history: "results/models/neural_history.pkl"
+  attention_history: "results/models/attention_history.pkl"
+
+  training_curves_plot: "results/plots/training_curves.png"
+  comparison_plot: "results/plots/comparison_bar.png"
+  confusion_matrices_plot: "results/plots/confusion_matrices.png"
+  per_domain_plot: "results/plots/per_domain_performance.png"
+
+# EXPERIMENT METADATA
+experiment:
+  name: "comprehensive-ml-comparison"
+  description: "Systematic comparison of neural networks, attention mechanisms, tree-based methods, and ensemble approaches for multi-agent task orchestration"
+  authors:
+    - "Krishna Kishore Buddi"
+    - "Aneesh Krishna Chepuri"
+    - "Karthik Vakada"
+  date: "2025-12-15"
+  version: "5.2"
+
+  baseline_accuracy: 0.167
+  target_neural_accuracy: 0.75
+  target_ensemble_accuracy: 0.85
+
+  research_questions:
+    - "Does neural complexity justify performance gains over classical ML?"
+    - "How do models perform across different task domains?"
+    - "What is the computational cost versus accuracy tradeoff?"
+    - "Can ensemble methods surpass individual model performance?"
+    - "Does attention mechanism improve upon standard neural networks?"
+    - "Does the orchestrator generalize to new unseen agents (unknown agent test)?"
+    - "How robust is orchestration under distribution shift (non-stationary setting)?"
+
+# VALIDATION RULES
+validation:
+  skills_dim_must_match_task_dim: true
+  expertise_dim_must_match_context_dim: true
+  fuzzy_weights_must_sum_to_one: true
+  min_train_tasks: 100
+  min_test_tasks: 20
+  min_agents: 2
+  max_agents: 10

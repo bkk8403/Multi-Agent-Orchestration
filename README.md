@@ -1,7 +1,7 @@
 # Orchestration for Multi-Agent Systems
 ## Comparing Deep Learning vs Classical ML for Agent Coordination
 
-**Team Members:** Krishna Kishore Buddi, Aneesh Krishna Chepuri, Karthik Vakada
+Krishna Kishore Buddi
 
 ---
 
